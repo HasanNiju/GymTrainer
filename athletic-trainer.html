@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AthleteForge — Training Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --dark: #111318;
+    --card: #16191f;
+    --border: #1e2330;
+    --accent: #f5a623;
+    --accent2: #e8f542;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --phase1: #3b82f6;
+    --phase2: #f5a623;
+    --phase3: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 50% at 20% 0%, rgba(245,166,35,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 100%, rgba(59,130,246,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    padding: 28px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .logo span { color: var(--text); }
+
+  .week-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .phase-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.blue::before { background: var(--blue); }
+  .stat-card.red::before { background: var(--red); }
+
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .stat-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* PROGRESS BAR */
+  .progress-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .progress-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+
+  .progress-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .progress-track {
+    background: var(--border);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--phase1), var(--accent), var(--phase3));
+    transition: width 0.5s ease;
+  }
+
+  .phase-markers {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+
+  .phase-marker { color: var(--accent); font-weight: 700; }
+
+  /* WEEK SELECTOR */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .nav-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .week-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+
+  .phase-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-left: 8px;
+  }
+
+  /* DAY TABS */
+  .day-tabs {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 500px) {
+    .day-tabs { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .day-tab {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .day-tab:hover { border-color: var(--accent); }
+
+  .day-tab.active {
+    border-color: var(--accent);
+    background: rgba(245,166,35,0.08);
+  }
+
+  .day-tab.completed {
+    border-color: var(--green);
+    background: rgba(34,197,94,0.06);
+  }
+
+  .day-tab.rest-day {
+    border-color: var(--blue);
+    background: rgba(59,130,246,0.06);
+    opacity: 0.7;
+  }
+
+  .day-tab-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .day-tab.active .day-tab-name { color: var(--accent); }
+  .day-tab.completed .day-tab-name { color: var(--green); }
+
+  .day-tab-icon { font-size: 14px; }
+
+  .day-check {
+    position: absolute;
+    top: -4px; right: -4px;
+    width: 14px; height: 14px;
+    background: var(--green);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+  }
+
+  /* WORKOUT CARD */
+  .workout-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .workout-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .workout-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1px;
+  }
+
+  .complete-btn {
+    background: var(--green);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .complete-btn:hover { transform: scale(1.03); }
+
+  .complete-btn.done {
+    background: var(--border);
+    color: var(--muted);
+    cursor: default;
+  }
+
+  .complete-btn.done:hover { transform: none; }
+
+  .undo-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-left: 6px;
+  }
+
+  .undo-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* EXERCISE TABLE */
+  .exercise-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .exercise-table th {
+    padding: 10px 20px;
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,0,0,0.2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .exercise-row {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .exercise-row:last-child { border-bottom: none; }
+  .exercise-row:hover { background: rgba(255,255,255,0.02); }
+
+  .exercise-row.done-row { opacity: 0.5; }
+
+  .exercise-row td {
+    padding: 12px 20px;
+    font-size: 14px;
+    vertical-align: middle;
+  }
+
+  .ex-name { font-weight: 500; color: var(--text); }
+  .ex-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .ex-sets, .ex-reps, .ex-rest {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .ex-check {
+    width: 22px; height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .ex-check:hover { border-color: var(--green); }
+  .ex-check.checked { background: var(--green); border-color: var(--green); }
+  .ex-check.checked::after { content: '✓'; color: #000; font-size: 12px; font-weight: 700; }
+
+  /* REST DAY CARD */
+  .rest-card {
+    background: var(--card);
+    border: 1px solid var(--blue);
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .rest-icon { font-size: 48px; margin-bottom: 12px; }
+  .rest-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+
+  .rest-desc { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+  /* SCALING NOTICE */
+  .scale-notice {
+    background: rgba(245,166,35,0.08);
+    border: 1px solid rgba(245,166,35,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  .scale-notice-icon { font-size: 20px; flex-shrink: 0; }
+  .scale-notice-text { color: var(--text); line-height: 1.5; }
+  .scale-notice-text strong { color: var(--accent); }
+
+  /* NOTES */
+  .notes-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+
+  .notes-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .notes-input {
+    width: 100%;
+    background: var(--black);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 70px;
+    transition: border-color 0.2s;
+  }
+
+  .notes-input:focus { outline: none; border-color: var(--accent); }
+  .notes-input::placeholder { color: var(--muted); }
+
+  /* RESET BTN */
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .reset-btn:hover { border-color: var(--red); color: var(--red); }
+
+  footer {
+    padding: 20px 0;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .footer-text {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--green);
+    color: #000;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  .mobile-note { display: none; }
+
+  @media (max-width: 600px) {
+    .exercise-table th:nth-child(3),
+    .exercise-table td:nth-child(3) { display: none; }
+    .mobile-note { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo">Athlete<span>Forge</span></div>
+      <div class="week-badge">
+        <div class="phase-dot" id="phaseDot"></div>
+        <span id="headerPhaseLabel">Phase 1 — Foundation</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Days</div>
+      <div class="stat-value" id="statTotalDays">0</div>
+      <div class="stat-sub">of 84 days</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Completed</div>
+      <div class="stat-value" id="statCompleted">0</div>
+      <div class="stat-sub">workouts done</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Streak</div>
+      <div class="stat-value" id="statStreak">0</div>
+      <div class="stat-sub">days in a row</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Week</div>
+      <div class="stat-value" id="statWeek">1</div>
+      <div class="stat-sub">of 12</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <div class="progress-title">12-WEEK JOURNEY</div>
+      <div class="progress-pct" id="progressPct">0%</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="phase-markers">
+      <span>START</span>
+      <span class="phase-marker">W1–4 FOUNDATION</span>
+      <span class="phase-marker">W5–8 BUILD</span>
+      <span class="phase-marker">W9–12 PEAK</span>
+      <span>DONE</span>
+    </div>
+  </div>
+
+  <!-- WEEK NAV -->
+  <div class="nav-row">
+    <button class="nav-btn" id="prevWeekBtn" onclick="changeWeek(-1)">← PREV</button>
+    <div style="text-align:center">
+      <div class="week-title" id="weekTitle">WEEK 1 <span class="phase-tag" id="phaseTag" style="background:rgba(59,130,246,0.15);color:#3b82f6;">PHASE 1</span></div>
+    </div>
+    <button class="nav-btn" id="nextWeekBtn" onclick="changeWeek(1)">NEXT →</button>
+  </div>
+
+  <!-- DAY TABS -->
+  <div class="day-tabs" id="dayTabs"></div>
+
+  <!-- SCALE NOTICE -->
+  <div class="scale-notice" id="scaleNotice" style="display:none">
+    <div class="scale-notice-icon">📈</div>
+    <div class="scale-notice-text" id="scaleNoticeText"></div>
+  </div>
+
+  <!-- WORKOUT AREA -->
+  <div id="workoutArea"></div>
+
+  <!-- NOTES -->
+  <div class="notes-section">
+    <div class="notes-title">📝 SESSION NOTES</div>
+    <textarea class="notes-input" id="notesInput" placeholder="How did it feel? Any pain? Personal bests? Notes save automatically..."></textarea>
+  </div>
+</div>
+
+<footer class="container">
+  <div class="footer-text">AthleteForge v1.0 — All data saved locally in browser</div>
+  <button class="reset-btn" onclick="confirmReset()">⚠ Reset All Data</button>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ======================================================
+// DATA — WORKOUT PLANS
+// ======================================================
+
+const DAYS = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const DAY_FOCUS = ['Push Day','Cardio + Core + Pelvic','Pull + Core','Active Recovery','Legs + Glutes + Pelvic','Full Body HIIT','Rest'];
+const DAY_ICONS = ['💪','🏃','🔙','🚶','🦵','⚡','😴'];
+const REST_DAYS = [6]; // Sunday
+
+function getPhase(week) {
+  if (week <= 4) return 1;
+  if (week <= 8) return 2;
+  return 3;
+}
+
+function getPhaseLabel(phase) {
+  return ['', 'Foundation', 'Build', 'Peak'][phase];
+}
+
+function getPhaseColor(phase) {
+  return ['', '#3b82f6', '#f5a623', '#ef4444'][phase];
+}
+
+// Scaling multiplier per phase
+function getScaling(week) {
+  const phase = getPhase(week);
+  const weekInPhase = phase === 1 ? week : phase === 2 ? week - 4 : week - 8;
+  return {
+    sets: phase === 1 ? 3 : 4,
+    repMultiplier: 1 + (weekInPhase - 1) * 0.1, // 10% increase per week
+    phase,
+    weekInPhase
+  };
+}
+
+// Base exercises for each day (index 0-6)
+const BASE_EXERCISES = {
+  0: { // Monday - Push
+    title: 'PUSH DAY — Chest, Shoulders, Triceps',
+    exercises: [
+      { name: 'Wall Push-ups', note: 'Hands on wall, lean forward', sets: 3, reps: 15, rest: '45s' },
+      { name: 'Regular Push-ups', note: 'Full range of motion', sets: 3, reps: 10, rest: '60s' },
+      { name: 'Pike Push-ups', note: 'Hips high, head toward floor — works shoulders', sets: 3, reps: 8, rest: '60s' },
+      { name: '1kg Dumbbell Lateral Raise', note: 'Slow controlled movement', sets: 3, reps: 15, rest: '45s' },
+      { name: '1kg Dumbbell Front Raise', note: 'Alternate arms', sets: 3, reps: 15, rest: '45s' },
+      { name: 'Tricep Dips (chair)', note: 'Hands on chair edge, dip low', sets: 3, reps: 10, rest: '60s' },
+    ]
+  },
+  1: { // Tuesday - Cardio + Core + Pelvic
+    title: 'CARDIO + CORE + PELVIC POWER',
+    exercises: [
+      { name: 'Jumping Jacks', note: 'Full cardio warm-up', sets: 3, reps: '45s', rest: '30s' },
+      { name: 'High Knees', note: 'Drive knees up to waist level', sets: 3, reps: '45s', rest: '30s' },
+      { name: 'Plank Hold', note: 'Straight body, squeeze everything', sets: 3, reps: '20s', rest: '45s' },
+      { name: 'Crunches', note: 'Controlled, feel the abs', sets: 3, reps: 15, rest: '45s' },
+      { name: 'Kegel Holds 🔥', note: 'Squeeze muscle used to stop urination. Hold 10s. Releases slowly.', sets: 3, reps: '10×10s', rest: '30s' },
+      { name: 'Glute Bridge', note: 'Lie back, feet flat, push hips up high', sets: 3, reps: 15, rest: '45s' },
+      { name: 'Hip Thrust (floor)', note: 'Same as glute bridge, hold at top 2s', sets: 3, reps: 15, rest: '45s' },
+    ]
+  },
+  2: { // Wednesday - Pull + Core
+    title: 'PULL DAY — Back, Biceps + Core',
+    exercises: [
+      { name: 'Door Row (towel/bedsheet)', note: 'Wrap towel on door handle, lean back, row', sets: 3, reps: 12, rest: '60s' },
+      { name: 'Superman Hold', note: 'Face down, lift arms and legs simultaneously', sets: 3, reps: 12, rest: '45s' },
+      { name: '1kg Dumbbell Bicep Curl', note: 'Slow 3s up, 3s down', sets: 3, reps: 20, rest: '45s' },
+      { name: '1kg Bent-Over Row', note: 'Hinge at hips, row dumbbell to hip', sets: 3, reps: 20, rest: '45s' },
+      { name: 'Reverse Crunches', note: 'Lift knees toward chest, lower slowly', sets: 3, reps: 15, rest: '45s' },
+      { name: 'Dead Bug', note: 'Lower opposite arm+leg slowly while keeping back flat', sets: 3, reps: 10, rest: '45s' },
+    ]
+  },
+  3: { // Thursday - Active Recovery
+    isRest: true,
+    title: 'ACTIVE RECOVERY',
+    activities: [
+      '🚶 30-minute brisk walk (outside if possible)',
+      '🧘 10-minute full body stretch (hold each 30s)',
+      '🫁 5-minute deep breathing (inhale 4s, hold 4s, exhale 6s)',
+      '💆 Light foam rolling or self-massage if available'
+    ]
+  },
+  4: { // Friday - Legs + Glutes + Pelvic
+    title: 'LEGS + GLUTES + PELVIC POWER',
+    exercises: [
+      { name: 'Bodyweight Squats', note: 'Feet shoulder width, squat below parallel', sets: 4, reps: 20, rest: '60s' },
+      { name: 'Forward Lunges', note: 'Big step, knee just above floor', sets: 3, reps: 12, rest: '60s' },
+      { name: 'Glute Bridge', note: 'Squeeze hard at top, hold 1s', sets: 4, reps: 20, rest: '45s' },
+      { name: 'Single Leg Hip Thrust 🔥', note: 'One foot elevated, drive hips up explosively', sets: 3, reps: 10, rest: '60s' },
+      { name: 'Sumo Squat', note: 'Wide stance, toes out 45°, targets inner thighs+glutes', sets: 3, reps: 15, rest: '60s' },
+      { name: 'Pelvic Tilt', note: 'Lie flat, press lower back into floor, tilt pelvis up, hold 5s', sets: 3, reps: 15, rest: '45s' },
+      { name: 'Calf Raises', note: 'On a step for full range', sets: 3, reps: 25, rest: '30s' },
+    ]
+  },
+  5: { // Saturday - HIIT
+    isHiit: true,
+    title: 'FULL BODY HIIT + STAMINA',
+    rounds: 4,
+    exercises: [
+      { name: 'Burpees', note: 'Full burpee — jump, drop, push-up, jump', duration: '30s', rest: '10s' },
+      { name: 'Push-ups', note: 'Max reps in time', duration: '30s', rest: '10s' },
+      { name: 'High Knees', note: 'Sprint in place, drive knees up', duration: '30s', rest: '10s' },
+      { name: 'Jump Squats', note: 'Explode up, land soft', duration: '30s', rest: '10s' },
+    ],
+    roundRest: '60s between rounds'
+  },
+  6: { // Sunday - Rest
+    isFullRest: true,
+    title: 'FULL REST DAY',
+  }
+};
+
+// Phase 2 additions (weeks 5-8)
+const PHASE2_ADDITIONS = {
+  0: [ // Monday extra
+    { name: 'Wide Push-ups', note: 'Hands wider than shoulder, targets outer chest', sets: 4, reps: 15, rest: '60s' },
+    { name: 'Archer Push-ups', note: 'Shift weight side to side — advanced', sets: 3, reps: 8, rest: '60s' },
+  ],
+  2: [ // Wednesday extra
+    { name: 'Towel Bicep Curl (resistance)', note: 'Stand on towel, hold both ends, curl up against resistance', sets: 4, reps: 15, rest: '45s' },
+  ],
+  4: [ // Friday extra
+    { name: 'Bulgarian Split Squat', note: 'Rear foot on chair, deep single leg squat', sets: 3, reps: 10, rest: '60s' },
+    { name: 'Weighted Hip Thrust (1kg)', note: 'Hold dumbbell on hips during thrust', sets: 4, reps: 20, rest: '45s' },
+  ],
+  1: [ // Tuesday extra
+    { name: 'Mountain Climbers', note: 'Drive knees to chest fast, cardio+core', sets: 4, reps: '40s', rest: '20s' },
+  ]
+};
+
+// Phase 3 additions (weeks 9-12)
+const PHASE3_ADDITIONS = {
+  0: [
+    { name: 'Jump Push-ups', note: 'Explosive — push hard enough to clap', sets: 4, reps: 8, rest: '60s' },
+    { name: 'Diamond Push-ups', note: 'Hands form diamond shape, max tricep', sets: 4, reps: 10, rest: '60s' },
+  ],
+  4: [
+    { name: 'Jump Squats', note: 'Maximum explosive effort', sets: 4, reps: 15, rest: '60s' },
+    { name: 'Hip Thrust Pulse (fast)', note: 'Small fast pulses at top — burn it out', sets: 4, reps: 30, rest: '30s' },
+  ],
+  5: [] // HIIT gets more rounds
+};
+
+// ======================================================
+// STATE
+// ======================================================
+
+let state = {
+  currentWeek: 1,
+  currentDay: 0, // 0=Mon ... 6=Sun
+  completedDays: {}, // key: "w{week}d{day}" => true
+  checkedExercises: {}, // key: "w{week}d{day}e{idx}" => true
+  notes: {}, // key: "w{week}d{day}" => string
+  startDate: null,
+};
+
+function saveState() {
+  localStorage.setItem('athleteforge_state', JSON.stringify(state));
+}
+
+function loadState() {
+  const saved = localStorage.getItem('athleteforge_state');
+  if (saved) {
+    try {
+      state = { ...state, ...JSON.parse(saved) };
+    } catch(e) {}
+  }
+  if (!state.startDate) {
+    state.startDate = new Date().toISOString();
+    saveState();
+  }
+}
+
+function dayKey(week, day) { return `w${week}d${day}`; }
+function exKey(week, day, idx) { return `w${week}d${day}e${idx}`; }
+
+// ======================================================
+// COMPUTED
+// ======================================================
+
+function getTotalCompleted() {
+  return Object.keys(state.completedDays).filter(k => state.completedDays[k]).length;
+}
+
+function getStreak() {
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 84; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const weekNum = Math.ceil((i + 1) / 7);
+    const dayNum = i % 7;
+    const key = dayKey(weekNum, dayNum);
+    if (state.completedDays[key] || dayNum === 6) {
+      if (dayNum !== 6) streak++;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function getCurrentPhase() {
+  return getPhase(state.currentWeek);
+}
+
+function getExercisesForDay(week, dayIdx) {
+  const base = BASE_EXERCISES[dayIdx];
+  if (!base || base.isFullRest || base.isRest) return base;
+
+  const phase = getPhase(week);
+  const scaling = getScaling(week);
+
+  // Deep clone
+  let result = JSON.parse(JSON.stringify(base));
+
+  if (!result.exercises) return result;
+
+  // Apply set scaling
+  result.exercises = result.exercises.map(ex => {
+    let newEx = { ...ex };
+    // Scale sets
+    if (phase >= 2) newEx.sets = 4;
+    // Scale reps (only numeric reps)
+    if (typeof newEx.reps === 'number') {
+      const scaled = Math.round(newEx.reps * scaling.repMultiplier);
+      newEx.reps = scaled;
+      newEx.scaledNote = `+${Math.round((scaling.repMultiplier-1)*100)}% from base`;
+    }
+    return newEx;
+  });
+
+  // Add phase-specific exercises
+  if (phase >= 2 && PHASE2_ADDITIONS[dayIdx]) {
+    result.exercises = [...result.exercises, ...PHASE2_ADDITIONS[dayIdx]];
+  }
+  if (phase >= 3 && PHASE3_ADDITIONS[dayIdx]) {
+    result.exercises = [...result.exercises, ...PHASE3_ADDITIONS[dayIdx]];
+  }
+
+  // HIIT round scaling
+  if (result.isHiit) {
+    result.rounds = phase === 1 ? 4 : phase === 2 ? 5 : 6;
+  }
+
+  return result;
+}
+
+// ======================================================
+// RENDER
+// ======================================================
+
+function render() {
+  renderStats();
+  renderProgress();
+  renderWeekTitle();
+  renderDayTabs();
+  renderWorkout();
+  renderNotes();
+  renderScaleNotice();
+}
+
+function renderStats() {
+  const completed = getTotalCompleted();
+  const daysPassed = Math.min(((state.currentWeek - 1) * 7) + state.currentDay + 1, 84);
+  document.getElementById('statTotalDays').textContent = daysPassed;
+  document.getElementById('statCompleted').textContent = completed;
+  document.getElementById('statStreak').textContent = getStreak();
+  document.getElementById('statWeek').textContent = state.currentWeek;
+}
+
+function renderProgress() {
+  const completed = getTotalCompleted();
+  const pct = Math.round((completed / 84) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+
+function renderWeekTitle() {
+  const phase = getCurrentPhase();
+  const color = getPhaseColor(phase);
+  document.getElementById('weekTitle').innerHTML = `WEEK ${state.currentWeek} <span class="phase-tag" style="background:${color}22;color:${color};">PHASE ${phase}</span>`;
+  document.getElementById('headerPhaseLabel').textContent = `Phase ${phase} — ${getPhaseLabel(phase)}`;
+  document.getElementById('phaseDot').style.background = color;
+  document.getElementById('prevWeekBtn').disabled = state.currentWeek <= 1;
+  document.getElementById('nextWeekBtn').disabled = state.currentWeek >= 12;
+}
+
+function renderDayTabs() {
+  const container = document.getElementById('dayTabs');
+  container.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const key = dayKey(state.currentWeek, i);
+    const isCompleted = state.completedDays[key];
+    const isRest = i === 6;
+    const isActive = i === state.currentDay;
+    const div = document.createElement('div');
+    div.className = `day-tab${isActive ? ' active' : ''}${isCompleted ? ' completed' : ''}${isRest ? ' rest-day' : ''}`;
+    div.onclick = () => { state.currentDay = i; render(); };
+    div.innerHTML = `
+      <div class="day-tab-name">${DAYS[i]}</div>
+      <div class="day-tab-icon">${DAY_ICONS[i]}</div>
+      ${isCompleted ? '<div class="day-check">✓</div>' : ''}
+    `;
+    container.appendChild(div);
+  }
+}
+
+function renderWorkout() {
+  const area = document.getElementById('workoutArea');
+  const dayData = getExercisesForDay(state.currentWeek, state.currentDay);
+  const key = dayKey(state.currentWeek, state.currentDay);
+  const isDone = state.completedDays[key];
+
+  if (!dayData) { area.innerHTML = ''; return; }
+
+  // Full rest
+  if (dayData.isFullRest) {
+    area.innerHTML = `
+      <div class="rest-card">
+        <div class="rest-icon">😴</div>
+        <div class="rest-title">FULL REST DAY</div>
+        <div class="rest-desc">Recovery is where muscles are built.<br>Sleep 8 hours. Hydrate. Eat well. Come back stronger tomorrow.</div>
+      </div>`;
+    return;
+  }
+
+  // Active recovery
+  if (dayData.isRest) {
+    const acts = dayData.activities.map(a => `<div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;">${a}</div>`).join('');
+    area.innerHTML = `
+      <div class="workout-card">
+        <div class="workout-header">
+          <div class="workout-title">${dayData.title}</div>
+          ${renderCompleteBtn(key, isDone)}
+        </div>
+        <div style="padding:0 20px 16px">${acts}</div>
+      </div>`;
+    attachCompleteBtn(key, isDone);
+    return;
+  }
+
+  // HIIT
+  if (dayData.isHiit) {
+    const roundsLabel = `${dayData.rounds} ROUNDS`;
+    const circuit = dayData.exercises.map((ex, i) => {
+      const ek = exKey(state.currentWeek, state.currentDay, i);
+      const checked = state.checkedExercises[ek];
+      return `<tr class="exercise-row${checked ? ' done-row' : ''}">
+        <td><div class="ex-name">${ex.name}</div><div class="ex-note">${ex.note}</div></td>
+        <td class="ex-sets">${ex.duration}</td>
+        <td class="ex-reps">Rest ${ex.rest}</td>
+        <td><div class="ex-check${checked ? ' checked' : ''}" onclick="toggleEx(${i})" id="ex-${i}"></div></td>
+      </tr>`;
+    }).join('');
+
+    area.innerHTML = `
+      <div class="workout-card">
+        <div class="workout-header">
+          <div>
+            <div class="workout-title">${dayData.title}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;font-family:'JetBrains Mono',monospace;">${roundsLabel} — ${dayData.roundRest || '60s between rounds'}</div>
+          </div>
+          ${renderCompleteBtn(key, isDone)}
+        </div>
+        <table class="exercise-table">
+          <thead><tr>
+            <th>Exercise</th>
+            <th>Duration</th>
+            <th>Rest</th>
+            <th>✓</th>
+          </tr></thead>
+          <tbody>${circuit}</tbody>
+        </table>
+      </div>`;
+    attachCompleteBtn(key, isDone);
+    return;
+  }
+
+  // Regular workout
+  const rows = dayData.exercises.map((ex, i) => {
+    const ek = exKey(state.currentWeek, state.currentDay, i);
+    const checked = state.checkedExercises[ek];
+    const repsDisplay = typeof ex.reps === 'number' ? `${ex.reps} reps` : ex.reps;
+    return `<tr class="exercise-row${checked ? ' done-row' : ''}">
+      <td>
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-note">${ex.note}</div>
+        ${ex.scaledNote ? `<div class="ex-note" style="color:var(--accent);font-size:10px;">📈 ${ex.scaledNote}</div>` : ''}
+      </td>
+      <td class="ex-sets">${ex.sets}×</td>
+      <td class="ex-reps">${repsDisplay}</td>
+      <td class="ex-rest">${ex.rest}</td>
+      <td><div class="ex-check${checked ? ' checked' : ''}" onclick="toggleEx(${i})" id="ex-${i}"></div></td>
+    </tr>`;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="workout-card">
+      <div class="workout-header">
+        <div class="workout-title">${dayData.title}</div>
+        ${renderCompleteBtn(key, isDone)}
+      </div>
+      <table class="exercise-table">
+        <thead><tr>
+          <th>Exercise</th>
+          <th>Sets</th>
+          <th>Reps</th>
+          <th>Rest</th>
+          <th>✓</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  attachCompleteBtn(key, isDone);
+}
+
+function renderCompleteBtn(key, isDone) {
+  if (isDone) {
+    return `<div style="display:flex;gap:6px;align-items:center">
+      <button class="complete-btn done" disabled>✓ DONE</button>
+      <button class="undo-btn" onclick="undoComplete('${key}')">Undo</button>
+    </div>`;
+  }
+  return `<button class="complete-btn" id="completeBtn" onclick="markComplete('${key}')">Mark Complete</button>`;
+}
+
+function attachCompleteBtn(key, isDone) {
+  // Already handled via onclick in HTML
+}
+
+function renderNotes() {
+  const key = dayKey(state.currentWeek, state.currentDay);
+  const el = document.getElementById('notesInput');
+  el.value = state.notes[key] || '';
+  el.oninput = () => {
+    state.notes[key] = el.value;
+    saveState();
+  };
+}
+
+function renderScaleNotice() {
+  const notice = document.getElementById('scaleNotice');
+  const phase = getCurrentPhase();
+  const scaling = getScaling(state.currentWeek);
+
+  if (state.currentWeek === 1) {
+    notice.style.display = 'none';
+    return;
+  }
+
+  notice.style.display = 'flex';
+  const pct = Math.round((scaling.repMultiplier - 1) * 100);
+  document.getElementById('scaleNoticeText').innerHTML = 
+    `<strong>📈 Week ${state.currentWeek} Scaling Active</strong> — Reps are <strong>+${pct}% from base</strong>. Sets are now <strong>${phase >= 2 ? 4 : 3} per exercise</strong>. Phase ${phase}: ${getPhaseLabel(phase)}.`;
+}
+
+// ======================================================
+// ACTIONS
+// ======================================================
+
+function toggleEx(idx) {
+  const ek = exKey(state.currentWeek, state.currentDay, idx);
+  state.checkedExercises[ek] = !state.checkedExercises[ek];
+  saveState();
+  renderWorkout();
+
+  // Auto-check if all exercises done
+  const dayData = getExercisesForDay(state.currentWeek, state.currentDay);
+  if (dayData && dayData.exercises) {
+    const allDone = dayData.exercises.every((_, i) => {
+      return state.checkedExercises[exKey(state.currentWeek, state.currentDay, i)];
+    });
+    if (allDone) {
+      showToast('🔥 All exercises checked! Mark day complete?');
+    }
+  }
+}
+
+function markComplete(key) {
+  state.completedDays[key] = true;
+  saveState();
+  showToast('💪 Day Completed! Keep the streak going!');
+  render();
+}
+
+function undoComplete(key) {
+  state.completedDays[key] = false;
+  saveState();
+  render();
+}
+
+function changeWeek(dir) {
+  state.currentWeek = Math.max(1, Math.min(12, state.currentWeek + dir));
+  saveState();
+  render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function confirmReset() {
+  if (confirm('⚠️ This will delete ALL your progress. Are you sure?')) {
+    localStorage.removeItem('athleteforge_state');
+    state = {
+      currentWeek: 1,
+      currentDay: 0,
+      completedDays: {},
+      checkedExercises: {},
+      notes: {},
+      startDate: new Date().toISOString()
+    };
+    saveState();
+    render();
+    showToast('Data reset. Fresh start! 💪');
+  }
+}
+
+// ======================================================
+// INIT
+// ======================================================
+
+loadState();
+render();
+</script>
+</body>
+</html>
